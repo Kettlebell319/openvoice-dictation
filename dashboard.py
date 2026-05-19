@@ -15,7 +15,7 @@ LOG_DIR = Path(__file__).parent / "logs"
 LOG_FILE = LOG_DIR / "transcripts.jsonl"
 STATS_FILE = LOG_DIR / "stats.json"
 DASHBOARD_HTML = Path(__file__).parent / "dashboard.html"
-VOICE_FILE = Path(__file__).parent / "kevin_voice.txt"
+VOICE_FILE = Path(__file__).parent / "voice_examples.txt"
 PORT = 5555
 
 
@@ -39,6 +39,12 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             self._serve_json({"content": VOICE_FILE.read_text() if VOICE_FILE.exists() else ""})
         elif self.path == "/api/voice-dna":
             self._serve_json(self._voice_dna())
+        elif self.path == "/api/voice-identity":
+            vi_file = Path(__file__).parent / "voice_identity.md"
+            if vi_file.exists():
+                self._serve_json({"status": "ok", "content": vi_file.read_text()})
+            else:
+                self._serve_json({"status": "empty", "content": None})
         else:
             self.send_error(404)
 
@@ -74,6 +80,17 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 self._serve_json({"status": "ok", "lines_added": len(examples.splitlines())})
             else:
                 self._serve_json({"status": "error", "message": "No examples provided"})
+
+        elif self.path == "/api/voice-identity":
+            import voice_id
+            try:
+                result = voice_id.generate()
+                if result:
+                    self._serve_json({"status": "ok", "content": result})
+                else:
+                    self._serve_json({"status": "error", "message": "No writing samples found"})
+            except Exception as e:
+                self._serve_json({"status": "error", "message": str(e)})
 
         else:
             self.send_error(404)

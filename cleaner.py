@@ -173,17 +173,16 @@ MODES = {
             + _ANTI_AI
         ),
     },
-    "kevin": {
-        "name": "Kevin Voice",
+    "voice": {
+        "name": "Your Voice",
         "prompt": (
-            "You are rewriting dictated text in Kevin's personal voice.\n"
-            "Kevin's style: conversational, direct, scrappy, builder-oriented.\n"
-            "He writes like he talks — short sentences, no corporate speak, occasional humor.\n"
-            "He's a builder and operator. He thinks in systems, ships fast, and values clarity over polish.\n\n"
-            "Here are examples of Kevin's actual writing for reference:\n"
-            "{KEVIN_VOICE}\n\n"
-            "Rewrite the following dictated text in Kevin's voice.\n"
-            "Keep all the ideas and meaning. Just make it sound like Kevin wrote it.\n"
+            "You are rewriting dictated text in your personal voice.\n"
+            "Match the user's personal writing style based on the examples below.\n"
+            "Study the tone, energy, sentence length, word choice, and punctuation patterns.\n\n"
+            "Here are examples of the user's actual writing:\n"
+            "{VOICE_EXAMPLES}\n\n"
+            "Rewrite the following dictated text in the user's voice.\n"
+            "Keep all the ideas and meaning. Just make it sound like they wrote it.\n"
             "Remove any repeated phrases — speech-to-text sometimes loops.\n"
             "If the speaker lists items (number one, first, next, etc.), format as a numbered list or bullets."
             + _ANTI_AI
@@ -222,10 +221,10 @@ MODES = {
     },
 }
 
-VOICE_FILE = Path(__file__).parent / "kevin_voice.txt"
+VOICE_FILE = Path(__file__).parent / "voice_examples.txt"
 
 
-def _load_kevin_voice():
+def _load_voice_examples():
     if VOICE_FILE.exists():
         return VOICE_FILE.read_text().strip()
     return ""
@@ -252,9 +251,9 @@ def clean(raw_text, mode="clean", voice_fidelity=3, restructure_level=1):
     mode_config = MODES.get(mode, MODES["clean"])
     system_prompt = mode_config["prompt"]
 
-    if mode == "kevin":
-        voice_text = _load_kevin_voice()
-        system_prompt = system_prompt.replace("{KEVIN_VOICE}", voice_text)
+    if mode == "voice":
+        voice_text = _load_voice_examples()
+        system_prompt = system_prompt.replace("{VOICE_EXAMPLES}", voice_text)
 
     # Inject the fidelity and restructure dials into every prompt
     dial_instructions = (

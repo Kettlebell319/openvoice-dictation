@@ -11,6 +11,7 @@ Usage:
     python3 test_pieces.py download-model  # Pre-download the Whisper model
     python3 test_pieces.py dashboard       # View your dictation stats
     python3 test_pieces.py recent          # View recent transcripts
+    python3 test_pieces.py voice-id        # Generate your portable Voice Identity
 """
 
 import sys
@@ -124,7 +125,7 @@ def test_full():
     import paster
 
     mode = "clean"
-    if len(sys.argv) > 2 and sys.argv[2] in ("clean", "kevin", "tweet", "email", "outline"):
+    if len(sys.argv) > 2 and sys.argv[2] in ("clean", "voice", "tweet", "email", "outline"):
         mode = sys.argv[2]
 
     print(f"Mode: {mode}")
@@ -165,6 +166,21 @@ def test_recent():
     logger.print_recent(20)
 
 
+def test_voice_id():
+    import voice_id
+
+    print("Analyzing your writing voice...\n")
+    result = voice_id.generate()
+    if result:
+        print(result)
+        print(f"\n{'='*60}")
+        print(f"Saved to: voice_identity.md")
+        print("Copy this into any AI tool to make it write in your voice.")
+    else:
+        print("No writing samples found. Add examples to voice_examples.txt")
+        print("and/or use OpenVoice for some dictations first.")
+
+
 TESTS = {
     "record": test_record,
     "transcribe": test_transcribe,
@@ -175,6 +191,7 @@ TESTS = {
     "download-model": test_download_model,
     "dashboard": test_dashboard,
     "recent": test_recent,
+    "voice-id": test_voice_id,
 }
 
 if __name__ == "__main__":
