@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenVoice Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  :root {
+    --bg: #faf9f7;
+    --bg-warm: #f0eeeb;
+    --card: #ffffff;
+    --card-border: #e5e2dd;
+    --card-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+    --text: #1c1917;
+    --text-secondary: #44403c;
+    --text-muted: #a8a29e;
+    --accent: #1c1917;
+    --accent-light: #44403c;
+    --accent-bg: #f0eeeb;
+    --green: #57534e;
+    --green-bg: #f0eeeb;
+    --orange: #78716c;
+    --orange-bg: #f0eeeb;
+    --red: #44403c;
+    --blue: #57534e;
+    --blue-bg: #f0eeeb;
+    --warm: #c2956a;
+    --warm-light: #d4ad83;
+    --warm-bg: #faf3ec;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 32px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 36px;
+  }
+
+  header h1 {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  header h1 span {
+    font-size: 24px;
+    margin-right: 4px;
+  }
+
+  .refresh-btn {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--text-muted);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .refresh-btn:hover { color: var(--text); border-color: var(--text-muted); background: var(--bg-warm); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .stat-card .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .stat-card .value {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .stat-card .sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .chart-card h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+
+  .chart-card canvas { max-height: 250px; }
+
+  .full-width { grid-column: 1 / -1; }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+
+  /* Voice patterns */
+  .patterns-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+
+  .word-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .word-tag {
+    background: var(--bg-warm);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .opener-list { list-style: none; }
+  .opener-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--card-border);
+    display: flex;
+    justify-content: space-between;
+  }
+  .opener-list li:last-child { border-bottom: none; }
+  .opener-word { font-weight: 600; color: var(--text); }
+  .opener-count { color: var(--text-muted); font-size: 13px; }
+
+  /* Voice DNA */
+  .voice-dna { margin-bottom: 36px; }
+
+  .dna-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .dna-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .dna-card h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+
+  .tone-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tone-tag {
+    background: var(--warm-bg);
+    border: 1px solid #e8d5c0;
+    color: #8b6b47;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .meter-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+
+  .meter-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    width: 130px;
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+
+  .meter-bar {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-warm);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+
+  .meter-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    width: 55px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .phrase-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .phrase-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--bg-warm);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .phrase-text { color: var(--text); font-weight: 600; }
+  .phrase-count { color: var(--text-muted); }
+
+  .greeting-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .greeting-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .greeting-word {
+    width: 80px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: right;
+  }
+
+  .greeting-bar {
+    flex: 1;
+    height: 24px;
+    background: var(--bg-warm);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .greeting-fill {
+    height: 100%;
+    background: #c2956a;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: white;
+    min-width: 28px;
+    transition: width 0.5s ease;
+  }
+
+  /* Voice Training */
+  .voice-training {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 36px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .voice-training h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .voice-training textarea {
+    width: 100%;
+    min-height: 120px;
+    background: var(--bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 14px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    margin-bottom: 14px;
+  }
+
+  .voice-training textarea:focus {
+    outline: none;
+    border-color: #c2956a;
+    box-shadow: 0 0 0 3px var(--bg-warm);
+  }
+
+  .voice-training .btn-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .btn-primary:hover { background: var(--text-secondary); }
+
+  .btn-small {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--card-border);
+    padding: 5px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .btn-small:hover { border-color: var(--text-muted); background: var(--bg-warm); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 1000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .toast.show { opacity: 1; }
+
+  .correction-form {
+    margin-top: 12px;
+    display: none;
+  }
+
+  .correction-form textarea {
+    width: 100%;
+    min-height: 60px;
+    background: var(--bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    margin-bottom: 10px;
+  }
+
+  .correction-form textarea:focus {
+    outline: none;
+    border-color: #c2956a;
+    box-shadow: 0 0 0 3px var(--bg-warm);
+  }
+
+  /* Transcript history */
+  .transcript-list { margin-bottom: 36px; }
+
+  .transcript-entry {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 12px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .transcript-meta {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .transcript-time {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .transcript-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+
+  .badge-mode { background: var(--text); color: white; }
+  .badge-speed { background: var(--warm-bg); color: #8b6b47; }
+  .badge-words { background: var(--bg-warm); color: var(--text-secondary); }
+
+  .transcript-raw {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  .transcript-cleaned {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .transcript-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state h2 { font-size: 24px; margin-bottom: 8px; color: var(--text); }
+  .empty-state p { font-size: 16px; }
+
+  @media (max-width: 768px) {
+    body { padding: 16px; }
+    .charts-grid, .patterns-grid, .dna-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .phrase-list { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Welcome back, Kevin</h1>
+  <button class="refresh-btn" onclick="loadAll()">Refresh</button>
+</header>
+
+<div id="content">
+  <div class="empty-state">
+    <h2>Loading...</h2>
+    <p>Fetching your dictation data</p>
+  </div>
+</div>
+
+<script>
+let statsData = {};
+let logsData = [];
+let voiceData = {};
+let dnaData = {};
+
+async function loadAll() {
+  try {
+    const [statsRes, logsRes, voiceRes, dnaRes] = await Promise.all([
+      fetch('/api/stats'),
+      fetch('/api/logs'),
+      fetch('/api/voice-analysis'),
+      fetch('/api/voice-dna'),
+    ]);
+    statsData = await statsRes.json();
+    logsData = await logsRes.json();
+    voiceData = await voiceRes.json();
+    dnaData = await dnaRes.json();
+    render();
+  } catch (e) {
+    document.getElementById('content').innerHTML = `
+      <div class="empty-state">
+        <h2>No data yet</h2>
+        <p>Start dictating with OpenVoice and your stats will appear here.</p>
+      </div>`;
+  }
+}
+
+function render() {
+  if (!statsData.total_dictations) {
+    document.getElementById('content').innerHTML = `
+      <div class="empty-state">
+        <h2>No dictations yet</h2>
+        <p>Hold Option, speak, release. Your stats will build here over time.</p>
+      </div>`;
+    return;
+  }
+
+  const s = statsData;
+  const audioMin = (s.total_audio_seconds / 60).toFixed(1);
+  const comprPct = ((s.avg_compression_ratio || 0) * 100).toFixed(0);
+
+  document.getElementById('content').innerHTML = `
+    <!-- Stat Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Total Dictations</div>
+        <div class="value">${s.total_dictations}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Words Spoken</div>
+        <div class="value">${s.total_words_spoken?.toLocaleString() || 0}</div>
+        <div class="sub">${s.avg_words_per_dictation?.toFixed(0) || 0} avg per dictation</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Time Recorded</div>
+        <div class="value">${audioMin}m</div>
+        <div class="sub">${s.total_audio_seconds?.toFixed(0) || 0} seconds total</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Speaking Rate</div>
+        <div class="value">${s.avg_wpm?.toFixed(0) || 0}</div>
+        <div class="sub">words per minute avg</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Avg Latency</div>
+        <div class="value">${s.avg_total_time?.toFixed(1) || 0}s</div>
+        <div class="sub">${s.avg_transcribe_time?.toFixed(1) || 0}s whisper + ${s.avg_cleanup_time?.toFixed(1) || 0}s claude</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Compression</div>
+        <div class="value">${comprPct}%</div>
+        <div class="sub">cleaned vs raw length</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Filler Words</div>
+        <div class="value">${s.total_filler_words || 0}</div>
+        <div class="sub">${s.avg_fillers_per_dictation?.toFixed(1) || 0} per dictation</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Favorite Mode</div>
+        <div class="value" style="font-size: 22px;">${getFavoriteMode()}</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Daily Words</h3>
+        <canvas id="dailyWordsChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Speed Over Time</h3>
+        <canvas id="speedChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Mode Usage</h3>
+        <canvas id="modeChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Filler Words</h3>
+        <canvas id="fillerChart"></canvas>
+      </div>
+      <div class="chart-card full-width">
+        <h3>When You Dictate</h3>
+        <canvas id="hourlyChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Voice Patterns -->
+    <h2 class="section-title">Voice Patterns</h2>
+    <div class="patterns-grid">
+      <div class="chart-card">
+        <h3>Your Top Words</h3>
+        <div class="word-cloud" id="wordCloud"></div>
+      </div>
+      <div class="chart-card">
+        <h3>How You Start</h3>
+        <ul class="opener-list" id="openerList"></ul>
+      </div>
+    </div>
+
+    <!-- Voice DNA -->
+    <h2 class="section-title">Your Voice DNA</h2>
+    <div class="voice-dna" id="voiceDna"></div>
+
+    <!-- Voice Training -->
+    <h2 class="section-title">Train Your Voice</h2>
+    <div class="voice-training">
+      <h3>Bulk Import — Paste Examples of Your Writing</h3>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">
+        Paste texts, emails, Slack messages, tweets — anything that sounds like you.
+        The more examples, the better Kevin Voice mode gets.
+      </p>
+      <textarea id="bulkImport" placeholder="Paste your writing examples here... Slack messages, emails, tweets, texts — anything that sounds like you."></textarea>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="bulkImport()">Add to Voice Profile</button>
+        <span id="importStatus" style="font-size:13px; color:var(--text-muted);"></span>
+      </div>
+    </div>
+
+    <!-- Recent Transcripts -->
+    <h2 class="section-title">Recent Transcripts</h2>
+    <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+      See something that doesn't sound like you? Click "Not my voice" and type how you'd actually say it.
+    </p>
+    <div class="transcript-list" id="transcriptList"></div>
+
+    <!-- Toast notification -->
+    <div class="toast" id="toast"></div>
+  `;
+
+  renderCharts();
+  renderWordCloud();
+  renderOpeners();
+  renderVoiceDna();
+  renderTranscripts();
+}
+
+function getFavoriteMode() {
+  const mc = statsData.mode_counts || {};
+  const sorted = Object.entries(mc).sort((a, b) => b[1] - a[1]);
+  return sorted.length ? sorted[0][0] : '—';
+}
+
+function renderCharts() {
+  const chartDefaults = {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#a8a29e' }, grid: { color: '#e5e2dd' } },
+      y: { ticks: { color: '#a8a29e' }, grid: { color: '#e5e2dd' } },
+    }
+  };
+
+  // Daily words chart
+  const daily = voiceData.daily_words || {};
+  new Chart(document.getElementById('dailyWordsChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(daily).map(d => d.slice(5)),
+      datasets: [{
+        data: Object.values(daily),
+        backgroundColor: '#1c1917',
+        borderRadius: 6,
+      }]
+    },
+    options: chartDefaults
+  });
+
+  // Speed over time
+  const speeds = voiceData.speed_trend || [];
+  new Chart(document.getElementById('speedChart'), {
+    type: 'line',
+    data: {
+      labels: speeds.map((_, i) => i + 1),
+      datasets: [
+        {
+          label: 'Total',
+          data: speeds.map(s => s.total_time),
+          borderColor: '#1c1917',
+          backgroundColor: '#1c191708',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 3,
+        },
+        {
+          label: 'Whisper',
+          data: speeds.map(s => s.transcribe_time),
+          borderColor: '#a8a29e',
+          tension: 0.4,
+          pointRadius: 2,
+        },
+        {
+          label: 'Claude',
+          data: speeds.map(s => s.cleanup_time),
+          borderColor: '#c2956a',
+          tension: 0.4,
+          pointRadius: 2,
+        }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: {
+        legend: { display: true, labels: { color: '#a8a29e', boxWidth: 12, font: { size: 12 } } }
+      }
+    }
+  });
+
+  // Mode usage pie
+  const mc = statsData.mode_counts || {};
+  const modeColors = ['#1c1917', '#78716c', '#a8a29e', '#c2956a', '#d6d3d1'];
+  new Chart(document.getElementById('modeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(mc),
+      datasets: [{
+        data: Object.values(mc),
+        backgroundColor: modeColors,
+        borderWidth: 2,
+        borderColor: '#ffffff',
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#a8a29e', padding: 12, font: { size: 12 } } }
+      }
+    }
+  });
+
+  // Filler words bar
+  const fillers = voiceData.filler_breakdown || {};
+  new Chart(document.getElementById('fillerChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(fillers),
+      datasets: [{
+        data: Object.values(fillers),
+        backgroundColor: '#c2956a',
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      indexAxis: 'y',
+    }
+  });
+
+  // Hourly usage
+  const hours = voiceData.hourly_usage || {};
+  const allHours = [];
+  const hourData = [];
+  for (let h = 6; h <= 23; h++) {
+    const key = h.toString().padStart(2, '0');
+    allHours.push(h > 12 ? `${h-12}pm` : h === 12 ? '12pm' : `${h}am`);
+    hourData.push(hours[key] || 0);
+  }
+  new Chart(document.getElementById('hourlyChart'), {
+    type: 'bar',
+    data: {
+      labels: allHours,
+      datasets: [{
+        data: hourData,
+        backgroundColor: '#78716c',
+        borderRadius: 6,
+      }]
+    },
+    options: chartDefaults
+  });
+}
+
+function renderWordCloud() {
+  const container = document.getElementById('wordCloud');
+  const words = voiceData.top_words || [];
+  if (!words.length) {
+    container.innerHTML = '<span style="color:#888">Not enough data yet</span>';
+    return;
+  }
+  const maxCount = words[0][1];
+  container.innerHTML = words.map(([word, count]) => {
+    const size = 12 + (count / maxCount) * 16;
+    const opacity = 0.5 + (count / maxCount) * 0.5;
+    return `<span class="word-tag" style="font-size:${size}px;opacity:${opacity}">${word} <small style="color:var(--text-muted)">${count}</small></span>`;
+  }).join('');
+}
+
+function renderOpeners() {
+  const list = document.getElementById('openerList');
+  const openers = statsData.opening_words || {};
+  const sorted = Object.entries(openers).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  if (!sorted.length) {
+    list.innerHTML = '<li style="color:#888">Not enough data yet</li>';
+    return;
+  }
+  list.innerHTML = sorted.map(([word, count]) =>
+    `<li><span class="opener-word">"${word}"</span> <span class="opener-count">${count}x</span></li>`
+  ).join('');
+}
+
+function renderTranscripts() {
+  const container = document.getElementById('transcriptList');
+  const recent = logsData.slice(-20).reverse();
+  if (!recent.length) {
+    container.innerHTML = '<div class="empty-state"><p>No transcripts yet</p></div>';
+    return;
+  }
+  container.innerHTML = recent.map((e, i) => {
+    const time = e.timestamp.slice(0, 19).replace('T', ' ');
+    const wpm = e.audio_duration_s > 0
+      ? Math.round(e.raw_word_count / (e.audio_duration_s / 60))
+      : 0;
+    return `
+      <div class="transcript-entry">
+        <div class="transcript-meta">
+          <span class="transcript-time">${time}</span>
+          <span class="transcript-badge badge-mode">${e.mode}</span>
+          <span class="transcript-badge badge-speed">${e.total_time_s}s</span>
+          <span class="transcript-badge badge-words">${e.raw_word_count} words · ${wpm} wpm</span>
+        </div>
+        <div class="transcript-label">You said:</div>
+        <div class="transcript-raw">${escHtml(e.raw_transcript)}</div>
+        <div class="transcript-label">Output:</div>
+        <div class="transcript-cleaned">${escHtml(e.cleaned_text)}</div>
+        <div style="margin-top:10px;">
+          <button class="btn-small" onclick="toggleCorrection(${i})">✏️ Not my voice</button>
+        </div>
+        <div class="correction-form" id="correction-${i}" data-original="${escHtml(e.cleaned_text)}">
+          <textarea id="correction-text-${i}" placeholder="How would YOU actually say this? Type your version here..."></textarea>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="submitCorrection(${i})">Save to Voice Profile</button>
+            <button class="btn-small" onclick="toggleCorrection(${i})">Cancel</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderVoiceDna() {
+  const container = document.getElementById('voiceDna');
+  if (!dnaData.has_data) {
+    container.innerHTML = '<div class="dna-card"><p style="color:var(--text-muted)">Not enough data yet. Keep dictating and adding voice examples!</p></div>';
+    return;
+  }
+
+  const d = dnaData;
+  const maxGreeting = d.top_greetings.length ? d.top_greetings[0][1] : 1;
+
+  container.innerHTML = `
+    <!-- Tone Tags -->
+    <div class="dna-card" style="margin-bottom:16px;">
+      <h3>Your Voice Identity</h3>
+      <div class="tone-tags">
+        ${d.tone_tags.map(t => `<span class="tone-tag">${t}</span>`).join('')}
+      </div>
+      <p style="color:var(--text-muted); font-size:12px; margin-top:12px;">
+        Based on ${d.example_count} voice examples and ${d.total_words_analyzed.toLocaleString()} words analyzed
+      </p>
+    </div>
+
+    <div class="dna-grid">
+      <!-- Energy Meters -->
+      <div class="dna-card">
+        <h3>Style Meters</h3>
+        <div class="meter-row">
+          <span class="meter-label">Energy Level</span>
+          <div class="meter-bar">
+            <div class="meter-fill" style="width:${d.energy_pct}%; background: linear-gradient(90deg, #c2956a, #d4ad83);"></div>
+          </div>
+          <span class="meter-value">${d.energy_pct}%</span>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">Question Rate</span>
+          <div class="meter-bar">
+            <div class="meter-fill" style="width:${Math.min(d.question_pct * 3, 100)}%; background: linear-gradient(90deg, #78716c, #a8a29e);"></div>
+          </div>
+          <span class="meter-value">${d.question_pct}%</span>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">Conversational</span>
+          <div class="meter-bar">
+            <div class="meter-fill" style="width:${Math.min(d.contraction_rate * 8, 100)}%; background: linear-gradient(90deg, #44403c, #78716c);"></div>
+          </div>
+          <span class="meter-value">${d.contraction_rate}/100w</span>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">Sentence Length</span>
+          <div class="meter-bar">
+            <div class="meter-fill" style="width:${Math.min(d.avg_sentence_len * 3, 100)}%; background: linear-gradient(90deg, #1c1917, #44403c);"></div>
+          </div>
+          <span class="meter-value">${d.avg_sentence_len}w</span>
+        </div>
+        <div style="margin-top:14px; font-size:12px; color:var(--text-muted);">
+          Punctuation: ${d.punctuation.exclamation}! · ${d.punctuation.period}. · ${d.punctuation.question}?
+        </div>
+      </div>
+
+      <!-- How You Greet -->
+      <div class="dna-card">
+        <h3>How You Greet People</h3>
+        <div class="greeting-bars">
+          ${d.top_greetings.map(([word, count]) => `
+            <div class="greeting-row">
+              <span class="greeting-word">"${word}"</span>
+              <div class="greeting-bar">
+                <div class="greeting-fill" style="width:${(count / maxGreeting * 100)}%">${count}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Signature Phrases -->
+      <div class="dna-card" style="grid-column: 1 / -1;">
+        <h3>Your Signature Phrases</h3>
+        <ul class="phrase-list">
+          ${d.sig_phrases.map(([phrase, count]) => `
+            <li>
+              <span class="phrase-text">"${phrase}"</span>
+              <span class="phrase-count">${count}x</span>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+}
+
+function escHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function toggleCorrection(i) {
+  const form = document.getElementById(`correction-${i}`);
+  form.style.display = form.style.display === 'block' ? 'none' : 'block';
+  if (form.style.display === 'block') {
+    document.getElementById(`correction-text-${i}`).focus();
+  }
+}
+
+async function submitCorrection(i) {
+  const form = document.getElementById(`correction-${i}`);
+  const original = form.dataset.original;
+  const text = document.getElementById(`correction-text-${i}`).value.trim();
+  if (!text) return;
+  try {
+    const res = await fetch('/api/voice-correction', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ original, correction: text })
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      showToast('Added to voice profile!');
+      toggleCorrection(i);
+      document.getElementById(`correction-text-${i}`).value = '';
+    }
+  } catch(e) {
+    showToast('Error saving correction');
+  }
+}
+
+async function bulkImport() {
+  const textarea = document.getElementById('bulkImport');
+  const text = textarea.value.trim();
+  if (!text) return;
+  try {
+    const res = await fetch('/api/voice-import', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ examples: text, label: 'Imported from Dashboard' })
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      showToast(`Added ${data.lines_added} lines to voice profile!`);
+      textarea.value = '';
+      document.getElementById('importStatus').textContent = `✓ ${data.lines_added} lines added`;
+    }
+  } catch(e) {
+    showToast('Error importing examples');
+  }
+}
+
+// Auto-refresh every 10 seconds
+setInterval(loadAll, 10000);
+loadAll();
+</script>
+</body>
+</html>
