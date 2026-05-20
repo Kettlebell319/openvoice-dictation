@@ -518,7 +518,7 @@
 <body>
 
 <header>
-  <h1>Welcome back, Kevin</h1>
+  <h1>OpenVoice Dashboard</h1>
   <button class="refresh-btn" onclick="loadAll()">Refresh</button>
 </header>
 
@@ -529,11 +529,14 @@
   </div>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script>
 let statsData = {};
 let logsData = [];
 let voiceData = {};
 let dnaData = {};
+let _voiceIdCache = null;
 
 async function loadAll() {
   try {
@@ -655,13 +658,31 @@ function render() {
     <h2 class="section-title">Your Voice DNA</h2>
     <div class="voice-dna" id="voiceDna"></div>
 
+    <!-- Voice Identity -->
+    <h2 class="section-title">Voice Identity</h2>
+    <div class="voice-training">
+      <h3>Generate Your Portable Voice Profile</h3>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+        Analyzes your writing examples and dictation history to create a detailed description of your voice.
+        Copy it into ChatGPT, Claude, or any AI tool to make it write like you.
+      </p>
+      <div id="voiceIdContent" style="${_voiceIdCache ? '' : 'display:none;'}">
+        <div id="voiceIdText" style="background:var(--bg); border:1px solid var(--card-border); border-radius:10px; padding:16px; font-size:14px; line-height:1.7; white-space:pre-wrap; max-height:500px; overflow-y:auto; margin-bottom:14px; color:var(--text);"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="generateVoiceIdBtn" onclick="generateVoiceId()">${_voiceIdCache ? 'Regenerate Voice Identity' : 'Generate Voice Identity'}</button>
+        <button class="btn-small" id="copyVoiceIdBtn" style="${_voiceIdCache ? '' : 'display:none;'}" onclick="copyVoiceId()">Copy to Clipboard</button>
+        <span id="voiceIdStatus" style="font-size:13px; color:var(--text-muted);"></span>
+      </div>
+    </div>
+
     <!-- Voice Training -->
     <h2 class="section-title">Train Your Voice</h2>
     <div class="voice-training">
       <h3>Bulk Import — Paste Examples of Your Writing</h3>
       <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">
         Paste texts, emails, Slack messages, tweets — anything that sounds like you.
-        The more examples, the better Kevin Voice mode gets.
+        The more examples, the better Your Voice mode gets.
       </p>
       <textarea id="bulkImport" placeholder="Paste your writing examples here... Slack messages, emails, tweets, texts — anything that sounds like you."></textarea>
       <div class="btn-row">
@@ -676,9 +697,6 @@ function render() {
       See something that doesn't sound like you? Click "Not my voice" and type how you'd actually say it.
     </p>
     <div class="transcript-list" id="transcriptList"></div>
-
-    <!-- Toast notification -->
-    <div class="toast" id="toast"></div>
   `;
 
   renderCharts();
@@ -686,6 +704,11 @@ function render() {
   renderOpeners();
   renderVoiceDna();
   renderTranscripts();
+
+  // Restore cached Voice Identity content after re-render
+  if (_voiceIdCache) {
+    document.getElementById('voiceIdText').textContent = _voiceIdCache;
+  }
 }
 
 function getFavoriteMode() {
@@ -1042,9 +1065,67 @@ async function bulkImport() {
   }
 }
 
+async function generateVoiceId() {
+  const btn = document.getElementById('generateVoiceIdBtn');
+  const status = document.getElementById('voiceIdStatus');
+  btn.disabled = true;
+  btn.textContent = 'Analyzing your voice...';
+  status.textContent = 'This takes ~10 seconds';
+  try {
+    const res = await fetch('/api/voice-identity', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: '{}'
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      showVoiceId(data.content);
+      showToast('Voice Identity generated!');
+      status.textContent = '';
+    } else {
+      status.textContent = data.message || 'Error generating voice identity';
+    }
+  } catch(e) {
+    status.textContent = 'Error — is the app running?';
+  }
+  btn.disabled = false;
+  btn.textContent = 'Regenerate Voice Identity';
+}
+
+function showVoiceId(content) {
+  _voiceIdCache = content;
+  const container = document.getElementById('voiceIdContent');
+  const textEl = document.getElementById('voiceIdText');
+  const copyBtn = document.getElementById('copyVoiceIdBtn');
+  if (container && textEl) {
+    textEl.textContent = content;
+    container.style.display = 'block';
+  }
+  if (copyBtn) copyBtn.style.display = 'inline-block';
+}
+
+function copyVoiceId() {
+  const text = document.getElementById('voiceIdText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('Voice Identity copied to clipboard!');
+  });
+}
+
+async function loadVoiceId() {
+  try {
+    const res = await fetch('/api/voice-identity');
+    const data = await res.json();
+    if (data.status === 'ok' && data.content) {
+      showVoiceId(data.content);
+      document.getElementById('generateVoiceIdBtn').textContent = 'Regenerate Voice Identity';
+    }
+  } catch(e) {}
+}
+
 // Auto-refresh every 10 seconds
 setInterval(loadAll, 10000);
 loadAll();
+loadVoiceId();
 </script>
 </body>
 </html>
